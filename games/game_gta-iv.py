@@ -34,12 +34,9 @@ class GrandTheftAutoIVModDataChecker(mobase.ModDataChecker):
             return mobase.ModDataChecker.FIXABLE
 
         # Relative folders to the GTAIV/ root
-        has_root_dir = any(
-            entry.isDir() and entry.name().casefold() in self._root_dir_names
-            for entry in filetree
-        )
-        if has_root_dir:
-            return mobase.ModDataChecker.VALID
+        for entry in filetree:
+            if entry.isDir() and entry.name().casefold() in self._root_dir_names:
+                return mobase.ModDataChecker.VALID
         return mobase.ModDataChecker.INVALID
 
     def fix(self, filetree: mobase.IFileTree) -> mobase.IFileTree:
@@ -59,7 +56,7 @@ class GrandTheftAutoIVGame(BasicGame):
     GameSteamId = 12210
 
     # Save game data location for Complete Edition
-    # \<user-id>\ apprended at the end 
+    # \<user-id>\ appended at the end
     GameSavesDirectory = "%USERPROFILE%/Documents/Rockstar Games/GTA IV/Profiles"
     GameBinary = "GTAIV/GTAIV.exe"
     GameDataPath = "GTAIV"
@@ -69,14 +66,14 @@ class GrandTheftAutoIVGame(BasicGame):
         self._register_feature(GrandTheftAutoIVModDataChecker())
         return True
 
-    def iniFiles(self):
-        # NOTE: this breaks if you have per-profile ini files enabled
+    def iniFiles(self) -> list[str]:
+        # NOTE: this breaks if you have per-profile ini files enabled, TODO fix
         ini = self.gameDirectory().absoluteFilePath("GTAIV/plugins/GTAIV.EFLC.FusionFix.ini")
         if QFileInfo(ini).exists():
             return [ini]
         return []
 
-    def executables(self):
+    def executables(self) -> list[mobase.ExecutableInfo]:
         return [
             mobase.ExecutableInfo(
                 "Grand Theft Auto IV",
