@@ -40,7 +40,6 @@ class GrandTheftAutoIVModDataChecker(mobase.ModDataChecker):
         update_dir = self._find_update_dir(filetree)
         if update_dir is not None and self._contains_valid_dirs(update_dir):
             return mobase.ModDataChecker.FIXABLE
-
         return mobase.ModDataChecker.INVALID
 
     def fix(self, filetree: mobase.IFileTree) -> mobase.IFileTree:
@@ -48,14 +47,13 @@ class GrandTheftAutoIVModDataChecker(mobase.ModDataChecker):
         if update_dir is not None:
             filetree.merge(update_dir)
             update_dir.detach()
-
         return filetree
 
 
 class GrandTheftAutoIVGame(BasicGame):
     Name = "Grand Theft Auto IV"
     Author = "Noklef"
-    Version = "0.1"
+    Version = "1.0"
 
     GameName = "Grand Theft Auto IV: The Complete Edition"
     GameShortName = "gta4"
@@ -79,6 +77,13 @@ class GrandTheftAutoIVGame(BasicGame):
         super().init(organizer)
         self._register_feature(GrandTheftAutoIVModDataChecker())
         return True
+
+    def iniFiles(self):
+        return [
+            self.gameDirectory().absoluteFilePath(
+                "GTAIV/plugins/GTAIV.EFLC.FusionFix.ini"
+            )
+        ]
 
     def executables(self):
         return [
