@@ -79,11 +79,11 @@ class GrandTheftAutoIVGame(BasicGame):
         return True
 
     def iniFiles(self):
-        return [
-            self.gameDirectory().absoluteFilePath(
-                "GTAIV/plugins/GTAIV.EFLC.FusionFix.ini"
-            )
-        ]
+        # NOTE: this breaks if you have per-profile ini files enabled
+        ini = self.gameDirectory().absoluteFilePath("GTAIV/plugins/GTAIV.EFLC.FusionFix.ini")
+        if QFileInfo(ini).exists():
+            return [ini]
+        return []
 
     def executables(self):
         return [
