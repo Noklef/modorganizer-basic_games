@@ -15,35 +15,36 @@ class GrandTheftAutoIVModDataChecker(mobase.ModDataChecker):
             "various fixes",
         }
 
-    def dataLooksValid(
-        self, filetree: mobase.IFileTree
-    ) -> mobase.ModDataChecker.CheckReturn:
-        parent = filetree.parent()
-        if parent is not None and self.dataLooksValid(parent) is self.FIXABLE:
-            return self.FIXABLE
-
-        has_update_folder = False
+    def _contains_valid_dirs(self, filetree: mobase.IFileTree) -> bool:
         for entry in filetree:
             if not entry.isDir():
                 continue
-            name = entry.name().casefold()
-            if name in self._valid_dir_names:
-                return mobase.ModDataChecker.VALID
-            if name == "update":
-                has_update_folder = True
+            if entry.name().casefold() in self._valid_dir_names:
+                return True
+        return False
 
-        if has_update_folder:
+    def _find_update_dir(self, filetree: mobase.IFileTree) -> mobase.IFileTree | None:
+        for entry in filetree:
+            if entry.isDir() and entry.name().casefold() == "update":
+                return entry
+        if len(filetree) == 1 and filetree[0].isDir():
+            return self._find_update_dir(filetree[0])
+        return None
+
+    def dataLooksValid(
+        self, filetree: mobase.IFileTree
+    ) -> mobase.ModDataChecker.CheckReturn:
+        if self._contains_valid_dirs(filetree):
+            return mobase.ModDataChecker.VALID
+
+        update_dir = self._find_update_dir(filetree)
+        if update_dir is not None and self._contains_valid_dirs(update_dir):
             return mobase.ModDataChecker.FIXABLE
 
         return mobase.ModDataChecker.INVALID
 
     def fix(self, filetree: mobase.IFileTree) -> mobase.IFileTree:
-        update_dir = None
-        for entry in filetree:
-            if entry.isDir() and entry.name().casefold() == "update":
-                update_dir = entry
-                break
-
+        update_dir = self._find_update_dir(filetree)
         if update_dir is not None:
             filetree.merge(update_dir)
             update_dir.detach()
