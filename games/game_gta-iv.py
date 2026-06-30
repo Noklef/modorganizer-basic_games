@@ -7,46 +7,44 @@ from ..basic_game import BasicGame
 class GrandTheftAutoIVModDataChecker(mobase.ModDataChecker):
     def __init__(self):
         super().__init__()
-        self._valid_dir_names = {
+        # FusionFix mapping for GTAIV/update/
+        self._update_dir_names = {
             "common",
             "pc",
             "tbogt",
             "tlad",
             "various fixes",
         }
+        # root level mappings for GTAIV/
+        self._root_dir_names = {"update", "plugins"}
 
-    def _contains_valid_dirs(self, filetree: mobase.IFileTree) -> bool:
+    def _loose_update_dirs(
+        self, filetree: mobase.IFileTree
+    ) -> list[mobase.FileTreeEntry]:
+        loose_dirs: list[mobase.FileTreeEntry] = []
         for entry in filetree:
-            if not entry.isDir():
-                continue
-            if entry.name().casefold() in self._valid_dir_names:
-                return True
-        return False
-
-    def _find_update_dir(self, filetree: mobase.IFileTree) -> mobase.IFileTree | None:
-        for entry in filetree:
-            if entry.isDir() and entry.name().casefold() == "update":
-                return entry
-        if len(filetree) == 1 and filetree[0].isDir():
-            return self._find_update_dir(filetree[0])
-        return None
+            if entry.isDir() and entry.name().casefold() in self._update_dir_names:
+                loose_dirs.append(entry)
+        return loose_dirs
 
     def dataLooksValid(
         self, filetree: mobase.IFileTree
     ) -> mobase.ModDataChecker.CheckReturn:
-        if self._contains_valid_dirs(filetree):
-            return mobase.ModDataChecker.VALID
-
-        update_dir = self._find_update_dir(filetree)
-        if update_dir is not None and self._contains_valid_dirs(update_dir):
+        if self._loose_update_dirs(filetree):
             return mobase.ModDataChecker.FIXABLE
+
+        # Relative folders to the GTAIV/ root
+        has_root_dir = any(
+            entry.isDir() and entry.name().casefold() in self._root_dir_names
+            for entry in filetree
+        )
+        if has_root_dir:
+            return mobase.ModDataChecker.VALID
         return mobase.ModDataChecker.INVALID
 
     def fix(self, filetree: mobase.IFileTree) -> mobase.IFileTree:
-        update_dir = self._find_update_dir(filetree)
-        if update_dir is not None:
-            filetree.merge(update_dir)
-            update_dir.detach()
+        for entry in self._loose_update_dirs(filetree):
+            filetree.move(entry, "update/", policy=mobase.IFileTree.MERGE)
         return filetree
 
 
@@ -60,18 +58,11 @@ class GrandTheftAutoIVGame(BasicGame):
     GameNexusName = "gta4"
     GameSteamId = 12210
 
-    GameBinary = "GTAIV/GTAIV.exe"
-
-    # GTA IV INI Location (encrypted though)
-    #GameIniFiles = "%LOCALAPPDATA%\Rockstar Games\GTA IV\Settings\SETTINGS.CFG"
-
     # Save game data location for Complete Edition
     # \<user-id>\ apprended at the end 
     GameSavesDirectory = "%USERPROFILE%/Documents/Rockstar Games/GTA IV/Profiles"
-
-    # NOTE: Mods installed for FusionFix are stored within `/update` folder
-    # Assumption that mods will always be FusionFix (TODO: look into non-FusionFix mod loading)
-    GameDataPath = "GTAIV/update"
+    GameBinary = "GTAIV/GTAIV.exe"
+    GameDataPath = "GTAIV"
 
     def init(self, organizer: mobase.IOrganizer) -> bool:
         super().init(organizer)
