@@ -4,6 +4,18 @@ from PyQt6.QtCore import QFileInfo
 from ..basic_game import BasicGame
 
 
+class GrandTheftAutoIVModDataChecker(mobase.ModDataChecker):
+    def __init__(self):
+        super().__init__()
+
+    def dataLooksValid(
+        self, filetree: mobase.IFileTree
+    ) -> mobase.ModDataChecker.CheckReturn:
+        for _ in filetree:
+            return mobase.ModDataChecker.VALID
+        return mobase.ModDataChecker.INVALID
+
+
 class GrandTheftAutoIVGame(BasicGame):
     Name = "Grand Theft Auto IV"
     Author = "Noklef"
@@ -26,6 +38,11 @@ class GrandTheftAutoIVGame(BasicGame):
     # NOTE: Mods installed for FusionFix are stored within `/update` folder
     # Assumption that mods will always be FusionFix (TODO: look into non-FusionFix mod loading)
     GameDataPath = "GTAIV/update"
+
+    def init(self, organizer: mobase.IOrganizer) -> bool:
+        super().init(organizer)
+        self._register_feature(GrandTheftAutoIVModDataChecker())
+        return True
 
     def executables(self):
         return [
